@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harmony Lab · skeletonbelly</title>
+<style>
+:root{--bg:#121110;--panel:#1c1a18;--line:#2e2a26;--bone:#e8e0d0;--dim:#9a9082;--good:#86c98a;--warn:#e0b050;--bad:#d0605a;--accent:#c9a46a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--bone);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--line)}
+header a{color:var(--dim);text-decoration:none}
+header a:hover{color:var(--bone)}
+h1{font-size:18px;margin:0;letter-spacing:.06em;font-weight:600}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:20px;padding:1px 8px;margin-left:auto}
+main{max-width:820px;margin:0 auto;padding:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+button{background:#2a2622;color:var(--bone);border:1px solid #3d3731;border-radius:8px;padding:8px 13px;font:inherit;cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled){border-color:var(--accent)}
+button.primary{background:var(--accent);color:#1a1612;border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+select{background:#2a2622;color:var(--bone);border:1px solid #3d3731;border-radius:6px;padding:7px;font:inherit;max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.mt{margin-top:12px}
+.tabs button.active{border-color:var(--accent);color:var(--accent)}
+.dim{color:var(--dim)} .small{font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid #3d3731;border-radius:10px;padding:8px 10px;min-width:118px;display:flex;flex-direction:column;gap:5px;transition:border-color .15s,background .15s,opacity .15s}
+.chip .cn{font-size:22px;font-weight:700}
+.chip .cs{font-size:12px;color:var(--dim)}
+.chip button{padding:4px 8px;font-size:12px}
+.chip.near{border-color:var(--accent)}
+.chip.done{border-color:var(--good);background:rgba(134,201,138,.08)}
+.chip.done .cs{color:var(--good)}
+.gridwrap{overflow-x:auto;width:100%}
+.grid{border-collapse:separate;border-spacing:6px;width:100%}
+.grid th{font-weight:600;color:var(--dim);font-size:13px;text-align:center;padding:0 4px}
+.grid th.part{text-align:left;white-space:nowrap;font-size:12px}
+.chip.cell{min-width:58px;align-items:center;cursor:pointer;padding:8px 4px;gap:2px}
+.chip.cell .cn{font-size:18px}
+.chip.cell.idle{opacity:.6}
+.chip.cell.cur{border-color:var(--bone);box-shadow:0 0 0 2px rgba(232,224,208,.22);opacity:1}
+.chip.cell.cur.near{border-color:var(--accent)}
+#turn{font-size:19px;margin-top:12px;padding:10px 12px;border-left:3px solid var(--accent);background:#161412;border-radius:6px}
+#turn .hint{font-size:13px;color:var(--dim);margin-top:3px}
+.pl{font-weight:700}
+.readout{display:flex;align-items:baseline;gap:16px}
+.big{font-size:48px;font-weight:700;min-width:110px;font-variant-numeric:tabular-nums}
+.cents{font-size:20px;font-weight:600}
+.good{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+canvas{display:block;width:100%;margin-top:10px;border-radius:6px;background:#161412}
+#meter{height:64px} #trace{height:200px}
+.holdbar{height:10px;background:#161412;border-radius:5px;margin-top:8px;overflow:hidden}
+#holdFill{height:100%;width:0;background:var(--good);transition:width .05s linear}
+.status{margin-top:8px;min-height:1.4em}
+.level{position:relative;height:6px;background:#161412;border-radius:3px;margin-top:6px;overflow:hidden}
+#levelFill{height:100%;width:0;background:#6d665c}
+#gateMark{position:absolute;top:0;bottom:0;width:2px;background:var(--accent)}
+details summary{cursor:pointer;color:var(--dim)}
+#howto summary{color:var(--bone);font-weight:600}
+#howtoBody ol{padding-left:22px;margin:8px 0}
+#howtoBody li{margin:6px 0}
+#howtoBody p{margin:8px 0}
+label.set{display:grid;grid-template-columns:150px 1fr 64px;gap:8px;align-items:center;margin-top:10px}
+label.set input[type=range]{width:100%}
+#diag{font:12px ui-monospace,Consolas,monospace;color:var(--dim);margin-top:12px}
+#party{position:fixed;inset:0;background:rgba(10,9,8,.82);display:flex;align-items:center;justify-content:center;z-index:10}
+#party[hidden]{display:none}
+.partyInner{text-align:center;position:relative;padding:30px;max-width:94vw}
+.ptitle{font-size:56px;font-weight:800;letter-spacing:.12em;color:var(--accent);animation:pulse 1s ease-in-out infinite alternate}
+#pstats{margin:14px 0 20px;color:var(--bone)}
+.floaters span{position:absolute;font-size:30px;color:var(--bone);opacity:0;animation:floatUp 2.4s ease-out infinite}
+@keyframes floatUp{0%{transform:translateY(40px) rotate(0);opacity:0}20%{opacity:.9}100%{transform:translateY(-160px) rotate(25deg);opacity:0}}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.08)}}
+</style>
+</head>
+<body>
+<header>
+  <a href="/">&larr; skeletonbelly</a>
+  <h1>HARMONY LAB</h1>
+  <span class="tag">pitch prototype</span>
+</header>
+<main>
+  <section class="panel" id="startPanel">
+    <p>Sing a note and hold it inside the green band until the bar fills. Everything runs in your browser; your mic audio never leaves this device.</p>
+    <p class="dim small">Tip: on a laptop, use the built-in mic and speakers, or headphones for cleaner results. The lab stops listening while it plays notes.</p>
+    <button class="primary" id="startBtn">Start microphone</button>
+    <p class="bad" id="startMsg"></p>
+  </section>
+
+  <div id="app" hidden>
+    <section class="panel">
+      <div class="tabs row">
+        <button data-mode="single" class="active">Single note</button>
+        <button data-mode="round">Harmony round</button>
+        <button data-mode="prog">Progression</button>
+      </div>
+      <div id="singleCtl" class="row mt">
+        <span class="dim">Target</span>
+        <select id="noteSel"></select><select id="octSel"></select>
+        <button id="randBtn">Random</button>
+      </div>
+      <div id="roundCtl" class="row mt" hidden>
+        <span class="dim">Chord</span>
+        <select id="chordSel"></select>
+        <button id="newRoundBtn" class="primary">New round</button>
+      </div>
+      <div id="progCtl" class="mt" hidden>
+        <div class="row">
+          <span class="dim">Progression</span>
+          <select id="progSel"></select>
+          <button id="newProgBtn" class="primary">Start (new key)</button>
+        </div>
+        <div class="row mt">
+          <span class="dim">Turn order</span>
+          <select id="orderSel">
+            <option value="chord">Chord by chord</option>
+            <option value="part">Part by part (studio)</option>
+          </select>
+          <label class="row" style="gap:6px"><input type="checkbox" id="autoIn" checked> Play each next note for the singer</label>
+        </div>
+      </div>
+      <div id="playersRow" class="row mt" hidden>
+        <span class="dim">Players</span>
+        <select id="playersSel"></select>
+      </div>
+      <div id="turn"></div>
+      <div id="chips" class="chips mt"></div>
+      <div class="row mt">
+        <button id="playRefBtn">&#9654; Reference</button>
+        <button id="playChordBtn" hidden>&#9654; This chord</button>
+        <button id="playMixBtn" disabled>&#9654; You + reference</button>
+        <button id="resetBtn">Reset</button>
+      </div>
+    </section>
+
+    <details class="panel" id="howto" open>
+      <summary id="howtoTitle">How to play</summary>
+      <div id="howtoBody"></div>
+    </details>
+
+    <section class="panel">
+      <div class="readout">
+        <div id="noteOut" class="big">&ndash;</div>
+        <div>
+          <div id="centsOut" class="cents dim">sing!</div>
+          <div id="hzOut" class="dim small">&nbsp;</div>
+        </div>
+      </div>
+      <div class="level" title="Mic level (marker = noise gate)"><div id="levelFill"></div><div id="gateMark"></div></div>
+      <canvas id="meter"></canvas>
+      <div class="holdbar"><div id="holdFill"></div></div>
+      <div id="status" class="status">Waiting for a voice&hellip;</div>
+      <canvas id="trace"></canvas>
+    </section>
+
+    <details class="panel">
+      <summary>Settings and diagnostics</summary>
+      <label class="set">Tolerance <input id="tolIn" type="range" min="10" max="80" step="5" value="30"><span id="tolOut"></span></label>
+      <label class="set">Hold time <input id="holdIn" type="range" min="200" max="1500" step="50" value="500"><span id="holdOut"></span></label>
+      <label class="set">Noise gate <input id="gateIn" type="range" min="0.001" max="0.05" step="0.001" value="0.008"><span id="gateOut"></span></label>
+      <label class="set">Any octave counts <input id="octIn" type="checkbox" checked style="justify-self:start"><span></span></label>
+      <div id="diag"></div>
+    </details>
+  </div>
+</main>
+
+<div id="party" hidden>
+  <div class="partyInner">
+    <div class="floaters"></div>
+    <div class="ptitle">HARMONY!</div>
+    <div id="pstats"></div>
+    <button id="pReplay">&#9654; Again</button>
+    <button id="pClose" class="primary">Next round</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+
+// ---------- music helpers ----------
+const NOTE_NAMES = ['C','C\u266F','D','E\u266D','E','F','F\u266F','G','A\u266D','A','B\u266D','B'];
+const pc = m => ((Math.round(m) % 12) + 12) % 12;
+const noteName = (m, withOct = true) => NOTE_NAMES[pc(m)] + (withOct ? (Math.floor(Math.round(m) / 12) - 1) : '');
+const m2f = m => 440 * Math.pow(2, (m - 69) / 12);
+const f2m = f => 69 + 12 * Math.log2(f / 440);
+const fmtC = c => (c >= 0 ? '+' : '\u2212') + Math.abs(Math.round(c)) + '\u00A2';
+const median = a => { const s = [...a].sort((x, y) => x - y); return s[s.length >> 1]; };
+const PCOL = ['#e0b050', '#7fb3d5', '#d58a7f', '#9fd08a', '#b9a3e0'];
+const pTag = n => `<span class="pl" style="color:${PCOL[(n - 1) % PCOL.length]}">Player ${n}</span>`;
+
+const CHORDS = [
+  { lvl: 1, name: 'Perfect fifth', iv: [0, 7] },
+  { lvl: 1, name: 'Perfect fourth', iv: [0, 5] },
+  { lvl: 2, name: 'Major third', iv: [0, 4] },
+  { lvl: 2, name: 'Minor third', iv: [0, 3] },
+  { lvl: 2, name: 'Major sixth', iv: [0, 9] },
+  { lvl: 3, name: 'Major triad', iv: [0, 4, 7] },
+  { lvl: 3, name: 'Minor triad', iv: [0, 3, 7] },
+  { lvl: 3, name: 'Sus2', iv: [0, 2, 7] },
+  { lvl: 3, name: 'Sus4', iv: [0, 5, 7] },
+  { lvl: 4, name: 'Dominant 7th', iv: [0, 4, 7, 10] },
+  { lvl: 4, name: 'Major 7th', iv: [0, 4, 7, 11] },
+  { lvl: 4, name: 'Minor 7th', iv: [0, 3, 7, 10] },
+  { lvl: 5, name: 'Tritone (the devil\u2019s interval)', iv: [0, 6] },
+  { lvl: 5, name: 'Add9', iv: [0, 4, 7, 14] },
+  { lvl: 5, name: 'Major 9th', iv: [0, 4, 7, 11, 14] },
+  { lvl: 5, name: '9sus4', iv: [0, 5, 7, 10, 14] },
+];
+const LEVELS = { 1: 'Level 1 \u00B7 open', 2: 'Level 2 \u00B7 sweet', 3: 'Level 3 \u00B7 triads', 4: 'Level 4 \u00B7 sevenths', 5: 'Level 5 \u00B7 spicy' };
+
+// Hand-written voicings. Each part is one singer's line through the chords,
+// in semitones from the key's tonic. Parts are listed top voice first.
+const PROGS = [
+  { lvl: 1, name: 'I \u2013 V \u2013 I (G stays put)', labels: ['I', 'V', 'I'],
+    parts: [[7, 7, 7], [4, 2, 4]] },
+  { lvl: 2, name: 'I \u2013 IV \u2013 V \u2013 I (the classic)', labels: ['I', 'IV', 'V', 'I'],
+    parts: [[7, 9, 7, 7], [4, 5, 2, 4], [0, 0, -1, 0]] },
+  { lvl: 2, name: 'I \u2013 vi \u2013 IV \u2013 V (doo-wop)', labels: ['I', 'vi', 'IV', 'V'],
+    parts: [[7, 9, 9, 7], [4, 4, 5, 2], [0, 0, 0, -1]] },
+  { lvl: 3, name: 'Pedal tone: I \u2013 IV \u2013 iv \u2013 I over a held root', labels: ['I', 'IV', 'iv', 'I'],
+    parts: [[7, 9, 8, 7], [4, 5, 5, 4], [0, 0, 0, 0]] },
+  { lvl: 3, name: 'Suspension: I \u2013 IV \u2013 V sus4 \u2013 V \u2013 I', labels: ['I', 'IV', 'Vsus4', 'V', 'I'],
+    parts: [[7, 9, 7, 7, 7], [4, 5, 2, 2, 4], [0, 0, 0, -1, 0]] },
+  { lvl: 4, name: 'Minor: i \u2013 iv \u2013 V \u2013 i', labels: ['i', 'iv', 'V', 'i'],
+    parts: [[7, 8, 7, 7], [3, 5, 2, 3], [0, 0, -1, 0]] },
+  { lvl: 5, name: 'Jazz: ii7 \u2013 V7 \u2013 Imaj7 (4 parts)', labels: ['ii7', 'V7', 'Imaj7'],
+    parts: [[9, 7, 7], [5, 5, 4], [2, 2, 0], [0, -1, -1]] },
+];
+
+const HOWTO = {
+  single: {
+    title: 'How to play: Single note',
+    body: `<p><b>Solo practice:</b> one singer, one note. Good for warming up and for checking that the mic hears you.</p>
+<ol>
+<li>Pick a target (or tap <b>Random</b>) and tap <b>&#9654; Reference</b> to hear it.</li>
+<li>Sing it on an easy &ldquo;ooh&rdquo; or &ldquo;ah&rdquo;. Watch the needle: left of center is flat (go higher), right is sharp (go lower).</li>
+<li>Once you're in the green band, hold steady until the bar fills. A chime means you matched.</li>
+<li>Keep holding for a moment after the match. That extra bit is your recorded take.</li>
+<li>Tap <b>&#9654; You + reference</b> to hear your take against the true note.</li>
+</ol>
+<p class="dim">Any octave counts unless you turn that off in Settings, so sing wherever is comfortable.</p>`
+  },
+  round: {
+    title: 'How to play: Harmony round',
+    body: `<p><b>Build one chord together, one note at a time.</b> Choose how many players you have, then pass the device around. The banner above the notes always says whose turn it is.</p>
+<ol>
+<li><b>Everyone:</b> listen to the chord. <b>&#9654; Chord</b> plays it again, and each note's <b>&#9654; note</b> button plays that note alone.</li>
+<li><b>Player 1:</b> pick any note in the chord, sing it, and hold it in the green until it chimes. Keep holding a moment to record your take.</li>
+<li><b>Player 2:</b> sing any note that's still open. Then Player 3, and so on.</li>
+<li><b>More notes than players?</b> Keep going around in order (Player 1 again, then 2&hellip;) until every note is matched.</li>
+<li><b>Everyone:</b> when the last note lands, the app plays all your takes at once. Tap a matched note's <b>&#9654; take</b> to hear one singer alone.</li>
+</ol>
+<p class="dim">Tip: tap the note you want to sing just before your turn. Chords with notes right next to each other (sus2, sevenths, ninths) are harder to pick out.</p>`
+  },
+  prog: {
+    title: 'How to play: Progression',
+    body: `<p><b>Sing a chord progression, one part each.</b> In the grid, each <b>row is a part</b>: one singer's line of notes. Each <b>column is a chord</b>. The row labels show which player owns which part.</p>
+<ol>
+<li><b>Everyone:</b> tap <b>&#9654; Progression</b> to hear the whole thing. <b>&#9654; This chord</b> repeats the chord you're working on.</li>
+<li><b>Choose a turn order.</b> <i>Chord by chord</i> fills one column at a time, top row first, so you hear each chord come together. <i>Part by part (studio)</i> has one player sing their whole row, then the next player, like layering tracks in a studio.</li>
+<li><b>On your turn:</b> sing the highlighted note and hold it until it chimes, then keep holding a moment. If &ldquo;Play each next note&rdquo; is on, the app plays your note first (and the new chord, when the chord changes).</li>
+<li><b>Read the hint under the banner.</b> It tells you how your note moves from your last one: <i>same note</i>, <i>half step down</i>, and so on. Good parts move in tiny steps.</li>
+<li><b>Fewer players than parts?</b> Some players own two rows. With 1 player, you sing every part yourself.</li>
+<li><b>Everyone:</b> when the grid is full, the app stitches your takes together in time and plays the whole progression in your voices.</li>
+</ol>
+<p class="dim">Tap any open cell to hear its note, or a finished cell to hear that take. Notes that repeat from one chord to the next are <i>common tones</i>: just sing the same pitch again. A note held under every chord is a <i>pedal tone</i>.</p>`
+  }
+};
+
+// ---------- settings ----------
+const tol = () => +$('tolIn').value;
+const holdMs = () => +$('holdIn').value;
+const gate = () => +$('gateIn').value;
+const octFree = () => $('octIn').checked;
+const nPlayers = () => +$('playersSel').value;
+const autoNext = () => $('autoIn').checked;
+function centsOff(det, target) {
+  let d = (det - target) * 100;
+  if (octFree()) { d = ((d % 1200) + 1200) % 1200; if (d >= 600) d -= 1200; }
+  return d;
+}
+
+// ---------- audio ----------
+let ctx = null, analyser = null, timeBuf = null, sr = 48000, muteUntil = 0, wave = null;
+const CLARITY = 0.85;
+const ring = {
+  buf: null, size: 0, total: 0,
+  init(rate) { this.size = Math.round(rate * 10); this.buf = new Float32Array(this.size); this.total = 0; },
+  push(d) { for (let i = 0; i < d.length; i++) this.buf[(this.total + i) % this.size] = d[i]; this.total += d.length; },
+  slice(start, end) {
+    start = Math.max(start, this.total - this.size, 0);
+    const out = new Float32Array(Math.max(0, end - start));
+    for (let i = 0; i < out.length; i++) out[i] = this.buf[(start + i) % this.size];
+    return out;
+  }
+};
+
+// McLeod Pitch Method (normalized square difference + key-maximum picking)
+function detect(x) {
+  const n = x.length;
+  let sum = 0; for (let i = 0; i < n; i++) sum += x[i] * x[i];
+  const rms = Math.sqrt(sum / n);
+  if (rms < gate()) return { rms, freq: null, clarity: 0 };
+  const minTau = Math.floor(sr / 1200), maxTau = Math.min(Math.ceil(sr / 65), (n >> 1) - 2);
+  const nsdf = new Float32Array(maxTau + 2);
+  let m = 2 * sum;
+  for (let tau = 0; tau <= maxTau + 1; tau++) {
+    if (tau > 0) m -= x[tau - 1] * x[tau - 1] + x[n - tau] * x[n - tau];
+    let acf = 0; for (let i = 0; i < n - tau; i++) acf += x[i] * x[i + tau];
+    nsdf[tau] = m > 0 ? 2 * acf / m : 0;
+  }
+  const peaks = [];
+  let i = 1; while (i < maxTau && nsdf[i] > 0) i++;
+  let positive = false, curMax = -1, curIdx = -1;
+  for (; i <= maxTau; i++) {
+    if (nsdf[i] > 0) {
+      if (!positive) { positive = true; curMax = -1; curIdx = -1; }
+      if (nsdf[i] > curMax) { curMax = nsdf[i]; curIdx = i; }
+    } else if (positive) { positive = false; if (curIdx > 0) peaks.push(curIdx); }
+  }
+  if (positive && curIdx > 0) peaks.push(curIdx);
+  if (!peaks.length) return { rms, freq: null, clarity: 0 };
+  let best = 0; for (const p of peaks) best = Math.max(best, nsdf[p]);
+  const t = peaks.find(p => nsdf[p] >= 0.9 * best);
+  const a = nsdf[t - 1], b = nsdf[t], c = nsdf[t + 1];
+  const denom = a - 2 * b + c;
+  const tau = t + (denom ? 0.5 * (a - c) / denom : 0);
+  if (tau < minTau) return { rms, freq: null, clarity: 0 };
+  return { rms, freq: sr / tau, clarity: b };
+}
+
+async function startMic() {
+  $('startMsg').textContent = '';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $('startMsg').textContent = 'This browser can\u2019t reach the mic here. The page must be served over HTTPS (or from localhost).';
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') await ctx.resume();
+    sr = ctx.sampleRate;
+    ring.init(sr);
+    const src = ctx.createMediaStreamSource(stream);
+    analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
+    src.connect(analyser);
+    timeBuf = new Float32Array(analyser.fftSize);
+    const proc = ctx.createScriptProcessor(2048, 1, 1);
+    const silent = ctx.createGain(); silent.gain.value = 0;
+    src.connect(proc); proc.connect(silent); silent.connect(ctx.destination);
+    proc.onaudioprocess = e => ring.push(e.inputBuffer.getChannelData(0));
+    $('startPanel').hidden = true; $('app').hidden = false;
+    fitCanvases();
+    setMode('single');
+    lastT = performance.now();
+    requestAnimationFrame(loop);
+  } catch (err) {
+    $('startMsg').textContent = err && err.name === 'NotAllowedError'
+      ? 'Microphone permission was denied. Allow it in the address bar and try again.'
+      : 'Could not start the microphone: ' + (err && err.message ? err.message : err);
+  }
+}
+
+function tone(midi, start, dur, gain) {
+  if (!wave) {
+    const real = new Float32Array([0, 1, 0.45, 0.22, 0.12, 0.06]);
+    wave = ctx.createPeriodicWave(real, new Float32Array(real.length));
+  }
+  const o = ctx.createOscillator(); o.setPeriodicWave(wave); o.frequency.value = m2f(midi);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, start);
+  g.gain.linearRampToValueAtTime(gain, start + 0.04);
+  g.gain.setValueAtTime(gain, Math.max(start + 0.05, start + dur - 0.15));
+  g.gain.linearRampToValueAtTime(0, start + dur);
+  o.connect(g).connect(ctx.destination);
+  o.start(start); o.stop(start + dur + 0.05);
+}
+function muteFor(endTime) { muteUntil = Math.max(muteUntil, endTime + 0.25); resetHold(); hist.length = 0; }
+function busy() { return !!S.capturing; }
+
+// Each scheduler returns the delay (seconds from now) at which its sound ends.
+function playNotes(midis, dur, delay = 0) {
+  if (busy()) return delay;
+  const t0 = ctx.currentTime + 0.05 + delay;
+  midis.forEach(m => tone(m, t0, dur, 0.22 / Math.sqrt(midis.length)));
+  muteFor(t0 + dur);
+  return delay + 0.05 + dur;
+}
+function playChordIntro() {
+  if (busy()) return 0;
+  const ms = S.targets.map(t => t.midi);
+  let t = ctx.currentTime + 0.05;
+  if (ms.length > 1) ms.forEach(m => { tone(m, t, 0.6, 0.2); t += 0.65; });
+  ms.forEach(m => tone(m, t, 1.8, 0.22 / Math.sqrt(ms.length)));
+  muteFor(t + 1.8);
+  return t + 1.8 - ctx.currentTime;
+}
+function progChordMidis(c) { return S.targets.filter(t => t.c === c).map(t => t.midi); }
+function playProgChord(c, dur = 1.4, delay = 0) { return playNotes(progChordMidis(c), dur, delay); }
+function playProgRef() {
+  if (busy() || !S.prog) return 0;
+  const nC = S.prog.labels.length;
+  let d = 0;
+  for (let c = 0; c < nC; c++) d = playNotes(progChordMidis(c), c === nC - 1 ? 1.8 : 1.0, d);
+  return d;
+}
+function chime() {
+  const t0 = ctx.currentTime + 0.03;
+  tone(84, t0, 0.14, 0.1); tone(91, t0 + 0.11, 0.25, 0.1);
+  muteFor(t0 + 0.36);
+  return 0.4;
+}
+function makeClip(data) {
+  let peak = 0; for (const v of data) peak = Math.max(peak, Math.abs(v));
+  const g = peak > 0 ? 0.9 / peak : 1, fade = Math.round(sr * 0.04);
+  const buf = ctx.createBuffer(1, Math.max(1, data.length), sr), ch = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) {
+    let f = 1; if (i < fade) f = i / fade; else if (i > data.length - fade) f = (data.length - i) / fade;
+    ch[i] = data[i] * g * f;
+  }
+  return buf;
+}
+function playClips(bufs, extra) {
+  if (busy() || !bufs.length) return 0;
+  const t0 = ctx.currentTime + 0.05, gain = 0.8 / Math.sqrt(bufs.length);
+  let end = t0;
+  bufs.forEach(b => {
+    const s = ctx.createBufferSource(); s.buffer = b;
+    const g = ctx.createGain(); g.gain.value = gain;
+    s.connect(g).connect(ctx.destination); s.start(t0);
+    end = Math.max(end, t0 + b.duration);
+  });
+  if (extra) extra(t0, end - t0);
+  muteFor(end);
+  return end - ctx.currentTime;
+}
+
+// Stretch a take to `len` samples by looping its steady part with short crossfades,
+// at a consistent loudness.
+function sustain(raw, len) {
+  let off = Math.round(0.2 * sr);
+  if (raw.length - off < 0.25 * sr) off = 0;
+  const src = raw.subarray(off);
+  const out = new Float32Array(len);
+  if (!src.length) return out;
+  let ss = 0; for (let i = 0; i < src.length; i++) ss += src[i] * src[i];
+  const rms = Math.sqrt(ss / src.length) || 1e-4;
+  const g = Math.min(30, 0.12 / rms);
+  const xf = Math.max(1, Math.min(Math.round(0.06 * sr), src.length >> 2));
+  let pos = 0, first = true;
+  while (pos < len) {
+    for (let i = 0; i < src.length && pos + i < len; i++) {
+      let v = src[i] * g;
+      if (!first && i < xf) v *= i / xf;
+      if (i >= src.length - xf) v *= (src.length - i) / xf;
+      out[pos + i] += v;
+    }
+    pos += src.length - xf; first = false;
+  }
+  return out;
+}
+// Lay every part's takes on a steady beat and mix them into one buffer.
+function renderProgression() {
+  const P = S.prog, nC = P.labels.length, nP = P.parts.length;
+  const beat = Math.round(1.3 * sr), last = Math.round(2.6 * sr), xf = Math.round(0.08 * sr);
+  const starts = []; let pos = 0;
+  for (let c = 0; c < nC; c++) { starts.push(pos); pos += c < nC - 1 ? beat : last; }
+  const mix = new Float32Array(pos + xf);
+  for (let p = 0; p < nP; p++) {
+    for (let c = 0; c < nC; c++) {
+      const t = S.targets[p * nC + c];
+      if (!t.raw) continue;
+      const segLen = (c < nC - 1 ? beat : last) + xf;
+      const seg = sustain(t.raw, segLen);
+      const fin = c === 0 ? Math.round(0.03 * sr) : xf;
+      const fout = c === nC - 1 ? Math.round(0.6 * sr) : xf;
+      for (let i = 0; i < segLen; i++) {
+        const env = Math.min(1, i / fin, (segLen - i) / fout);
+        mix[starts[c] + i] += seg[i] * env;
+      }
+    }
+  }
+  let peak = 0; for (const v of mix) peak = Math.max(peak, Math.abs(v));
+  const g = peak > 0 ? 0.9 / peak : 1;
+  const buf = ctx.createBuffer(1, mix.length, sr), ch = buf.getChannelData(0);
+  for (let i = 0; i < mix.length; i++) ch[i] = mix[i] * g;
+  return buf;
+}
+function playMix() {
+  const done = S.targets.filter(t => t.raw);
+  if (!done.length) return 0;
+  if (S.mode === 'single') {
+    const t = done[0];
+    const refMidi = t.midi + 12 * Math.round((t.sungMidi - t.midi) / 12);
+    return playClips([makeClip(t.raw)], (t0, d) => tone(refMidi, t0, d, 0.12));
+  }
+  if (S.mode === 'prog') {
+    const b = renderProgression();
+    return playClips([b]) ;
+  }
+  const len = Math.min(...done.map(t => t.raw.length));
+  return playClips(done.map(t => makeClip(t.raw.subarray(0, len))));
+}
+
+// ---------- game state ----------
+const S = { mode: 'single', targets: [], cand: -1, hold: 0, out: 0, near: -1, nearCents: 0, capturing: null, log: [],
+  players: 0, lastMidi: null, lastSeen: 0, prog: null, progKey: null, order: [], step: 0 };
+const hist = []; let nullTime = 0;
+const trace = []; const TRACE_MS = 8000; let traceCenter = 57;
+
+function resetHold() { S.hold = 0; S.cand = -1; S.log = []; S.out = 0; }
+function setStatus(html) { $('status').innerHTML = html; }
+const allDone = () => S.targets.length && S.targets.every(t => t.matched);
+const current = () => S.mode === 'prog' ? S.targets[S.order[S.step]] : null;
+const partPlayer = p => (p % nPlayers()) + 1;
+
+function setTargets(midis, meta) {
+  S.targets = midis.map((m, i) => Object.assign({ midi: m, matched: false, player: 0, avg: 0, raw: null, sungMidi: m, active: true }, meta ? meta[i] : {}));
+  S.players = 0; S.capturing = null; S.near = -1; resetHold();
+  traceCenter = (Math.min(...midis) + Math.max(...midis)) / 2;
+  $('playMixBtn').disabled = true;
+}
+
+function moveHint(t) {
+  const line = S.prog.parts[t.p];
+  if (t.c === 0) return 'Your starting note.';
+  const d = line[t.c] - line[t.c - 1];
+  if (d === 0) return 'Same note as your last one: just sing it again.';
+  const dir = d > 0 ? 'up' : 'down', a = Math.abs(d);
+  if (a === 1) return `A half step ${dir} from your last note (the smallest move there is).`;
+  if (a === 2) return `A whole step ${dir} from your last note.`;
+  return `${a} half steps ${dir} from your last note.`;
+}
+
+function updateTurn() {
+  const el = $('turn');
+  if (!S.targets.length) { el.innerHTML = ''; return; }
+  if (allDone()) {
+    el.innerHTML = S.mode === 'single'
+      ? '<span class="good">Matched!</span> Tap Reset to go again.'
+      : `<span class="good">All done!</span> Tap <b>&#9654; ${S.mode === 'prog' ? 'Our performance' : 'Our harmony'}</b> to hear it again.`;
+    return;
+  }
+  if (S.mode === 'single') {
+    el.innerHTML = `Sing <b>${noteName(S.targets[0].midi, !octFree())}</b> and hold it in the green.`;
+  } else if (S.mode === 'round') {
+    const left = S.targets.filter(t => !t.matched).length;
+    const pl = (S.players % nPlayers()) + 1;
+    el.innerHTML = `${pTag(pl)}: your turn. Sing any open note (${left} left).` +
+      `<div class="hint">Not sure which? Tap &#9654; note on one of the open notes to hear it alone.</div>`;
+  } else {
+    const t = current();
+    el.innerHTML = `${pTag(partPlayer(t.p))}: your turn. Part ${t.p + 1}, chord <b>${S.prog.labels[t.c]}</b>: sing <b>${noteName(t.midi, !octFree())}</b>.` +
+      `<div class="hint">${moveHint(t)}</div>`;
+  }
+}
+
+function renderChips() {
+  const box = $('chips'); box.innerHTML = '';
+  if (S.mode === 'prog') { renderGrid(box); updateTurn(); return; }
+  S.targets.forEach((t, i) => {
+    const d = document.createElement('div');
+    d.className = 'chip' + (t.matched ? ' done' : '');
+    if (t.matched && S.mode === 'round') d.style.borderColor = PCOL[(t.player - 1) % PCOL.length];
+    d.dataset.i = i;
+    d.innerHTML = `<div class="cn">${noteName(t.midi, !octFree())}</div>` +
+      `<div class="cs">${t.matched ? `${S.mode === 'round' ? 'Player ' + t.player + ' ' : ''}\u2713 ${fmtC(t.avg)}` : (octFree() ? 'any octave' : 'open')}</div>`;
+    const row = document.createElement('div'); row.className = 'row';
+    const b = document.createElement('button'); b.textContent = '\u25B6 note'; b.onclick = () => playNotes([t.midi], 1.4); row.appendChild(b);
+    if (t.raw) { const c = document.createElement('button'); c.textContent = '\u25B6 take'; c.onclick = () => playClips([makeClip(t.raw)]); row.appendChild(c); }
+    d.appendChild(row); box.appendChild(d);
+  });
+  updateTurn();
+}
+function renderGrid(box) {
+  const P = S.prog, nC = P.labels.length, cur = current();
+  const wrap = document.createElement('div'); wrap.className = 'gridwrap';
+  const tbl = document.createElement('table'); tbl.className = 'grid';
+  let html = '<tr><th></th>' + P.labels.map((l, c) => `<th${cur && cur.c === c ? ' style="color:var(--bone)"' : ''}>${l}</th>`).join('') + '</tr>';
+  P.parts.forEach((line, p) => {
+    html += `<tr><th class="part">Part ${p + 1}<br>${pTag(partPlayer(p))}</th>`;
+    for (let c = 0; c < nC; c++) {
+      const i = p * nC + c, t = S.targets[i];
+      const cls = 'chip cell' + (t.matched ? ' done' : '') + (t === cur ? ' cur' : '') + (!t.matched && t !== cur ? ' idle' : '');
+      html += `<td><div class="${cls}" data-i="${i}" title="${t.matched ? 'Play this take' : 'Hear this note'}">` +
+        `<div class="cn">${noteName(t.midi, !octFree())}</div><div class="cs">${t.matched ? '\u2713 ' + fmtC(t.avg) : '&nbsp;'}</div></div></td>`;
+    }
+    html += '</tr>';
+  });
+  tbl.innerHTML = html; wrap.appendChild(tbl); box.appendChild(wrap);
+  tbl.querySelectorAll('.cell').forEach(el => el.onclick = () => {
+    const t = S.targets[+el.dataset.i];
+    if (t.raw) playClips([makeClip(t.raw)]); else playNotes([t.midi], 1.4);
+  });
+}
+
+function update(midi, dt) {
+  if (S.capturing) {
+    const c = S.capturing, tgt = S.targets[c.idx];
+    const still = midi != null && Math.abs(centsOff(midi, tgt.midi)) < Math.max(tol() * 2, 60);
+    c.miss = still ? 0 : c.miss + dt;
+    const dur = (ring.total - c.start) / sr;
+    if (c.miss > 160 || dur > 4) finalizeCapture();
+    return;
+  }
+  if (midi == null) { S.out += dt; if (S.out > 150) { S.hold = 0; S.cand = -1; S.log = []; } return; }
+  let best = -1, bd = Infinity;
+  S.targets.forEach((t, i) => { if (t.matched || !t.active) return; const d = Math.abs(centsOff(midi, t.midi)); if (d < bd) { bd = d; best = i; } });
+  S.near = best;
+  if (best < 0) return;
+  S.nearCents = centsOff(midi, S.targets[best].midi);
+  if (bd <= tol()) {
+    if (S.cand !== best) { S.cand = best; S.hold = 0; S.log = []; }
+    S.out = 0; S.hold += dt; S.log.push(S.nearCents);
+    if (S.hold >= holdMs()) onMatch(best, midi);
+  } else {
+    S.out += dt; if (S.out > 150) { S.hold = 0; S.cand = -1; S.log = []; }
+  }
+}
+function onMatch(i, midi) {
+  const t = S.targets[i];
+  t.matched = true; t.sungMidi = midi;
+  if (S.mode === 'round') { t.player = (S.players % nPlayers()) + 1; S.players++; }
+  else if (S.mode === 'prog') t.player = partPlayer(t.p);
+  else t.player = 1;
+  t.avg = S.log.reduce((a, b) => a + b, 0) / Math.max(1, S.log.length);
+  S.capturing = { idx: i, start: ring.total - Math.round((holdMs() / 1000 + 0.25) * sr), miss: 0 };
+  resetHold();
+  setStatus(`<span class="good">Got it!</span> Keep holding&hellip; recording the take.`);
+  renderChips();
+}
+function finalizeCapture() {
+  const c = S.capturing, t = S.targets[c.idx];
+  t.raw = ring.slice(c.start, ring.total - Math.round(c.miss / 1000 * sr));
+  S.capturing = null;
+  const chimeEnd = chime();
+  const name = noteName(t.midi, !octFree());
+
+  if (S.mode === 'prog') {
+    S.step++;
+    activate();
+    if (!allDone()) {
+      setStatus(`${pTag(t.player)} nailed <b>${name}</b> (${fmtC(t.avg)}).`);
+      const next = current();
+      if (autoNext()) {
+        let d = chimeEnd + 0.1;
+        if ($('orderSel').value === 'chord' && next.c !== t.c) d = playProgChord(next.c, 1.3, d) + 0.25;
+        playNotes([next.midi], 1.2, d);
+      }
+      return;
+    }
+  } else {
+    renderChips();
+  }
+
+  if (allDone()) {
+    $('playMixBtn').disabled = false;
+    if (S.mode === 'single') {
+      setStatus(`<span class="good">Matched ${name}</span>, average ${fmtC(t.avg)}. Try &ldquo;You + reference&rdquo;, or Reset to go again.`);
+    } else {
+      setStatus(`<span class="good">All ${S.targets.length} notes matched!</span>`);
+      setTimeout(celebrate, 450);
+    }
+  } else {
+    setStatus(`${pTag(t.player)} nailed <b>${name}</b> (${fmtC(t.avg)}). Pass it on!`);
+  }
+}
+function celebrate() {
+  const dur = playMix();
+  const byPlayer = {};
+  S.targets.forEach(t => { (byPlayer[t.player] = byPlayer[t.player] || []).push(t); });
+  $('pstats').innerHTML = Object.keys(byPlayer).sort().map(p => {
+    const ts = byPlayer[p];
+    const avgAbs = ts.reduce((a, t) => a + Math.abs(t.avg), 0) / ts.length;
+    return S.mode === 'prog'
+      ? `${pTag(+p)}: ${ts.length} notes, avg ${Math.round(avgAbs)}\u00A2 off`
+      : `${pTag(+p)}: ${ts.map(t => `<b>${noteName(t.midi, !octFree())}</b> ${fmtC(t.avg)}`).join(', ')}`;
+  }).join('<br>');
+  const fl = document.querySelector('.floaters'); fl.innerHTML = '';
+  for (let k = 0; k < 14; k++) {
+    const s = document.createElement('span');
+    s.textContent = ['\u266A', '\u266B', '\u2620', '\u266A'][k % 4];
+    s.style.left = (Math.random() * 100) + '%'; s.style.top = (40 + Math.random() * 60) + '%';
+    s.style.animationDelay = (Math.random() * 2) + 's';
+    fl.appendChild(s);
+  }
+  $('pClose').textContent = S.mode === 'prog' ? 'Go again (new key)' : 'Next round';
+  $('party').hidden = false;
+  return dur;
+}
+
+// ---------- modes & controls ----------
+function setMode(mode) {
+  S.mode = mode;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  $('singleCtl').hidden = mode !== 'single';
+  $('roundCtl').hidden = mode !== 'round';
+  $('progCtl').hidden = mode !== 'prog';
+  $('playersRow').hidden = mode === 'single';
+  $('playChordBtn').hidden = mode !== 'prog';
+  $('playRefBtn').innerHTML = { single: '&#9654; Reference', round: '&#9654; Chord', prog: '&#9654; Progression' }[mode];
+  $('playMixBtn').innerHTML = { single: '&#9654; You + reference', round: '&#9654; Our harmony', prog: '&#9654; Our performance' }[mode];
+  $('howtoTitle').textContent = HOWTO[mode].title;
+  $('howtoBody').innerHTML = HOWTO[mode].body;
+  S.prog = null;
+  if (mode === 'single') { setSingleTarget(); setStatus('Sing the target note and hold it in the green.'); }
+  else if (mode === 'round') newRound();
+  else startProg(true);
+}
+function setSingleTarget() { setTargets([(+$('octSel').value + 1) * 12 + +$('noteSel').value]); renderChips(); }
+function newRound() {
+  const ch = CHORDS[+$('chordSel').value];
+  const root = 48 + Math.floor(Math.random() * 10);
+  setTargets(ch.iv.map(i => root + i));
+  renderChips();
+  setStatus(`Listen to the ${ch.name.toLowerCase()}&hellip;`);
+  playChordIntro();
+}
+function activate() {
+  S.targets.forEach(t => { t.active = false; });
+  const t = current(); if (t) t.active = true;
+  resetHold();
+  renderChips();
+}
+function startProg(newKey) {
+  if (busy()) return;
+  const P = S.prog = PROGS[+$('progSel').value];
+  if (newKey || S.progKey == null) S.progKey = 48 + Math.floor(Math.random() * 8);
+  const nC = P.labels.length, midis = [], meta = [];
+  P.parts.forEach((line, p) => line.forEach((o, c) => { midis.push(S.progKey + o); meta.push({ p, c }); }));
+  setTargets(midis, meta);
+  S.order = [];
+  if ($('orderSel').value === 'chord') { for (let c = 0; c < nC; c++) for (let p = 0; p < P.parts.length; p++) S.order.push(p * nC + c); }
+  else { for (let p = 0; p < P.parts.length; p++) for (let c = 0; c < nC; c++) S.order.push(p * nC + c); }
+  S.step = 0;
+  activate();
+  setStatus(`Key of ${noteName(S.progKey, false)}. Listen to the progression&hellip;`);
+  const d = playProgRef();
+  if (autoNext()) playNotes([current().midi], 1.2, d + 0.35);
+}
+
+function buildControls() {
+  NOTE_NAMES.forEach((n, i) => $('noteSel').add(new Option(n, i)));
+  [2, 3, 4, 5].forEach(o => $('octSel').add(new Option('octave ' + o, o)));
+  $('noteSel').value = 9; $('octSel').value = 3;
+  [1, 2, 3, 4, 5].forEach(n => $('playersSel').add(new Option(n === 1 ? '1 (solo)' : String(n), n)));
+  $('playersSel').value = 2;
+  let grp = null, lvl = 0;
+  CHORDS.forEach((c, i) => {
+    if (c.lvl !== lvl) { lvl = c.lvl; grp = document.createElement('optgroup'); grp.label = LEVELS[lvl]; $('chordSel').appendChild(grp); }
+    grp.appendChild(new Option(`${c.name} (${c.iv.length} notes)`, i));
+  });
+  grp = null; lvl = 0;
+  PROGS.forEach((p, i) => {
+    if (p.lvl !== lvl) { lvl = p.lvl; grp = document.createElement('optgroup'); grp.label = LEVELS[lvl]; $('progSel').appendChild(grp); }
+    grp.appendChild(new Option(`${p.name} (${p.parts.length} parts)`, i));
+  });
+  $('progSel').value = 1;
+
+  $('startBtn').onclick = startMic;
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { if (!busy()) setMode(b.dataset.mode); });
+  $('noteSel').onchange = $('octSel').onchange = () => { if (!busy()) setSingleTarget(); };
+  $('randBtn').onclick = () => {
+    if (busy()) return;
+    $('noteSel').value = Math.floor(Math.random() * 12); $('octSel').value = 3;
+    setSingleTarget(); playNotes([S.targets[0].midi], 1.4);
+  };
+  $('newRoundBtn').onclick = () => { if (!busy()) newRound(); };
+  $('newProgBtn').onclick = () => startProg(true);
+  $('progSel').onchange = () => startProg(true);
+  $('orderSel').onchange = () => startProg(false);
+  $('playersSel').onchange = () => { if (!busy()) renderChips(); };
+  $('playRefBtn').onclick = () => {
+    if (S.mode === 'single') playNotes([S.targets[0].midi], 1.4);
+    else if (S.mode === 'round') playChordIntro();
+    else playProgRef();
+  };
+  $('playChordBtn').onclick = () => { const t = current(); playProgChord(t ? t.c : S.prog.labels.length - 1); };
+  $('playMixBtn').onclick = playMix;
+  $('resetBtn').onclick = () => {
+    if (busy()) return;
+    if (S.mode === 'prog') { startProg(false); return; }
+    setTargets(S.targets.map(t => t.midi));
+    renderChips();
+    setStatus(S.mode === 'single' ? 'Sing the target note and hold it in the green.' : 'Same chord again. Player 1, pick any note.');
+  };
+  $('pReplay').onclick = playMix;
+  $('pClose').onclick = () => { $('party').hidden = true; if (S.mode === 'prog') startProg(true); else newRound(); };
+  const sync = () => {
+    $('tolOut').textContent = '\u00B1' + tol() + '\u00A2';
+    $('holdOut').textContent = holdMs() + ' ms';
+    $('gateOut').textContent = gate().toFixed(3);
+  };
+  ['tolIn', 'holdIn', 'gateIn'].forEach(id => $(id).oninput = sync);
+  $('octIn').onchange = renderChips;
+  sync();
+  window.addEventListener('resize', fitCanvases);
+}
+
+// ---------- drawing ----------
+const dpr = () => window.devicePixelRatio || 1;
+function fitCanvases() {
+  ['meter', 'trace'].forEach(id => { const c = $(id); c.width = Math.round(c.clientWidth * dpr()); c.height = Math.round(c.clientHeight * dpr()); });
+}
+function drawMeter(cents, active) {
+  const c = $('meter'), g = c.getContext('2d'), W = c.width, H = c.height, r = dpr();
+  g.clearRect(0, 0, W, H);
+  const range = 100, x = v => W / 2 + v / range * (W / 2 - 14 * r);
+  g.fillStyle = 'rgba(134,201,138,.18)'; g.fillRect(x(-tol()), 0, x(tol()) - x(-tol()), H);
+  g.strokeStyle = '#3d3731'; g.fillStyle = '#6d665c'; g.font = `${10 * r}px system-ui`; g.textAlign = 'center';
+  for (let v = -100; v <= 100; v += 25) {
+    g.beginPath(); g.moveTo(x(v), H - 16 * r); g.lineTo(x(v), H - (v === 0 ? 4 : 10) * r); g.stroke();
+  }
+  g.fillText('flat', x(-88), 14 * r); g.fillText('sharp', x(88), 14 * r);
+  if (active) {
+    const v = Math.max(-range, Math.min(range, cents)), a = Math.abs(cents);
+    g.fillStyle = a <= tol() ? '#86c98a' : a <= tol() * 2 ? '#e0b050' : '#d0605a';
+    g.beginPath(); g.moveTo(x(v) - 7 * r, 4 * r); g.lineTo(x(v) + 7 * r, 4 * r); g.lineTo(x(v), 16 * r); g.fill();
+    g.fillRect(x(v) - 1.5 * r, 14 * r, 3 * r, H - 20 * r);
+  }
+}
+function traceTargets() {
+  if (S.mode !== 'prog') return S.targets;
+  const cur = current();
+  const c = cur ? cur.c : S.prog.labels.length - 1;
+  return S.targets.filter(t => t.c === c);
+}
+function drawTrace(now, midi) {
+  const c = $('trace'), g = c.getContext('2d'), W = c.width, H = c.height, r = dpr(), span = 7;
+  const shown = traceTargets();
+  let want = midi;
+  if (want == null) {
+    if (S.lastMidi != null && now - S.lastSeen < 2500) want = S.lastMidi;
+    else { const open = shown.find(t => t.active && !t.matched) || shown[0]; want = open ? open.midi : traceCenter; }
+  }
+  traceCenter += (want - traceCenter) * 0.06;
+  const y = m => H / 2 - (m - traceCenter) / span * (H / 2);
+  g.clearRect(0, 0, W, H);
+  g.font = `${10 * r}px system-ui`; g.textAlign = 'left';
+  for (let m = Math.floor(traceCenter - span); m <= Math.ceil(traceCenter + span); m++) {
+    g.strokeStyle = pc(m) === 0 ? '#3a342e' : '#221f1c';
+    g.beginPath(); g.moveTo(34 * r, y(m)); g.lineTo(W, y(m)); g.stroke();
+    g.fillStyle = '#5a534a'; g.fillText(noteName(m), 4 * r, y(m) + 3 * r);
+  }
+  const ts = tol() / 100;
+  shown.forEach(t => {
+    const live = t.active && !t.matched;
+    (octFree() ? [-36, -24, -12, 0, 12, 24, 36] : [0]).forEach(k => {
+      const tm = t.midi + k;
+      if (Math.abs(tm - traceCenter) > span + 1) return;
+      g.fillStyle = live ? 'rgba(134,201,138,.22)' : 'rgba(154,144,130,.10)';
+      g.fillRect(34 * r, y(tm + ts), W, y(tm - ts) - y(tm + ts));
+      g.strokeStyle = live ? '#86c98a' : '#4a443c';
+      g.beginPath(); g.moveTo(34 * r, y(tm)); g.lineTo(W, y(tm)); g.stroke();
+    });
+  });
+  g.strokeStyle = '#e8e0d0'; g.lineWidth = 2 * r; g.beginPath();
+  let prev = null;
+  for (const p of trace) {
+    const px = W - (now - p.t) / TRACE_MS * (W - 34 * r), py = y(p.m);
+    if (!prev || p.t - prev.t > 90) g.moveTo(px, py); else g.lineTo(px, py);
+    prev = p;
+  }
+  g.stroke(); g.lineWidth = 1;
+}
+
+// ---------- main loop ----------
+let lastT = 0;
+function loop(now) {
+  const dt = Math.min(100, now - lastT); lastT = now;
+  analyser.getFloatTimeDomainData(timeBuf);
+  const r = detect(timeBuf);
+  const listening = ctx.currentTime > muteUntil;
+  if (listening && r.freq && r.clarity >= CLARITY) { hist.push(f2m(r.freq)); if (hist.length > 5) hist.shift(); nullTime = 0; }
+  else { nullTime += dt; if (nullTime > 120) hist.length = 0; }
+  const midi = hist.length ? median(hist) : null;
+  if (midi != null) { S.lastMidi = midi; S.lastSeen = now; trace.push({ t: now, m: midi }); }
+  while (trace.length && now - trace[0].t > TRACE_MS) trace.shift();
+  update(midi, dt);
+
+  // readouts
+  $('noteOut').textContent = midi != null ? noteName(midi) : '\u2013';
+  $('hzOut').innerHTML = midi != null ? m2f(midi).toFixed(1) + ' Hz' : (listening ? '&nbsp;' : 'playing&hellip; (mic paused)');
+  const co = $('centsOut');
+  if (midi != null && S.near >= 0 && !S.capturing) {
+    const a = Math.abs(S.nearCents);
+    co.className = 'cents ' + (a <= tol() ? 'good' : a <= tol() * 2 ? 'warn' : 'bad');
+    co.textContent = `${fmtC(S.nearCents)} from ${noteName(S.targets[S.near].midi, !octFree())}`;
+  } else if (S.capturing) { co.className = 'cents good'; co.textContent = 'recording take\u2026'; }
+  else { co.className = 'cents dim'; co.textContent = allDone() ? 'done!' : 'sing!'; }
+  $('holdFill').style.width = (S.capturing ? 100 : Math.min(100, S.hold / holdMs() * 100)) + '%';
+  const lv = x => Math.min(1, Math.sqrt(x / 0.2)) * 100;
+  $('levelFill').style.width = lv(r.rms) + '%';
+  $('gateMark').style.left = lv(gate()) + '%';
+  document.querySelectorAll('.chip').forEach(el => el.classList.toggle('near', +el.dataset.i === S.near && midi != null && S.near >= 0 && !S.targets[S.near].matched));
+  $('diag').textContent = `rms ${r.rms.toFixed(4)} \u00B7 clarity ${r.clarity.toFixed(2)} \u00B7 raw ${r.freq ? r.freq.toFixed(1) + ' Hz' : '\u2013'} \u00B7 ${sr} Hz \u00B7 ${listening ? 'listening' : 'muted for playback'}`;
+  drawMeter(S.nearCents, midi != null && S.near >= 0 && !S.capturing);
+  drawTrace(now, midi);
+  requestAnimationFrame(loop);
+}
+
+buildControls();
+})();
+</script>
+</body>
+</html>
